@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏆 Jamoaviy Ranking{% if selected_month %} — {{ selected_month.name }}{% endif %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2236;
+    --border: rgba(255,255,255,0.06);
+    --text: #f0f4ff;
+    --muted: #8892a4;
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --silver: #cbd5e1;
+    --bronze: #f97316;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --red: #f87171;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background mesh */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% -10%, rgba(56,189,248,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 110%, rgba(139,92,246,0.06) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* ─── HEADER ─── */
+  header {
+    padding: 40px 0 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 48px;
+    height: 48px;
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    box-shadow: 0 0 24px rgba(56,189,248,0.3);
+  }
+
+  .logo-text h1 {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(90deg, #f0f4ff, #94a3b8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .logo-text p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .admin-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.2s;
+  }
+  .admin-link:hover { color: var(--text); border-color: rgba(255,255,255,0.15); }
+
+  /* ─── FILTERS ─── */
+  .filters {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 32px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  .filter-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .filter-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .filter-btn {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    transition: all 0.15s;
+    font-weight: 500;
+  }
+  .filter-btn:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+  .filter-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0a0e1a;
+    font-weight: 700;
+  }
+
+  .filter-divider { width: 1px; height: 32px; background: var(--border); }
+
+  /* ─── TOP 3 PODIUM ─── */
+  .podium-section { margin-bottom: 40px; }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .podium {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr;
+    gap: 12px;
+    align-items: end;
+  }
+
+  .podium-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 20px;
+    text-align: center;
+    position: relative;
+    transition: transform 0.2s;
+    overflow: hidden;
+  }
+  .podium-card:hover { transform: translateY(-4px); }
+
+  .podium-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+  }
+  .podium-card.rank-1::before { background: linear-gradient(90deg, var(--gold), #f59e0b); }
+  .podium-card.rank-2::before { background: linear-gradient(90deg, var(--silver), #94a3b8); }
+  .podium-card.rank-3::before { background: linear-gradient(90deg, var(--bronze), #ea580c); }
+
+  .podium-card.rank-1 { padding-top: 32px; }
+
+  .medal {
+    font-size: 40px;
+    margin-bottom: 12px;
+    line-height: 1;
+  }
+
+  .team-color-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  .podium-team-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .podium-score {
+    font-size: 36px;
+    font-weight: 800;
+    font-family: 'DM Mono', monospace;
+    line-height: 1;
+    margin: 12px 0;
+  }
+  .rank-1 .podium-score { color: var(--gold); }
+  .rank-2 .podium-score { color: var(--silver); }
+  .rank-3 .podium-score { color: var(--bronze); }
+
+  .podium-members {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .podium-stats {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  .podium-stat {
+    font-size: 11px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.04);
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .podium-stat span { font-weight: 600; color: var(--text); }
+
+  /* ─── RANKING TABLE ─── */
+  .rankings-section { margin-bottom: 48px; }
+
+  .team-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .team-card:hover { border-color: rgba(255,255,255,0.12); }
+
+  .team-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .team-header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .rank-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .team-color-bar {
+    width: 4px;
+    height: 40px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .team-name { font-size: 17px; font-weight: 700; }
+  .team-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .team-header-right { display: flex; align-items: center; gap: 20px; }
+
+  .stat-pill {
+    text-align: center;
+    display: none;
+  }
+  @media(min-width: 640px) { .stat-pill { display: block; } }
+
+  .stat-pill-value {
+    font-size: 15px;
+    font-weight: 700;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+  }
+  .stat-pill-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .total-score {
+    font-size: 28px;
+    font-weight: 900;
+    font-family: 'DM Mono', monospace;
+    min-width: 70px;
+    text-align: right;
+  }
+
+  .toggle-icon {
+    color: var(--muted);
+    transition: transform 0.2s;
+    font-size: 18px;
+  }
+  .team-card.open .toggle-icon { transform: rotate(180deg); }
+
+  /* Members table */
+  .members-section {
+    display: none;
+    border-top: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .team-card.open .members-section { display: block; }
+
+  .members-table { width: 100%; border-collapse: collapse; }
+  .members-table th {
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid var(--border);
+  }
+  .members-table td {
+    padding: 12px 16px;
+    font-size: 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  .members-table tr:last-child td { border-bottom: none; }
+  .members-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .score-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .score-bar-track {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: hidden;
+    min-width: 60px;
+  }
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.6s ease;
+  }
+
+  .score-num {
+    font-family: 'DM Mono', monospace;
+    font-weight: 600;
+    font-size: 13px;
+    min-width: 32px;
+    text-align: right;
+  }
+
+  /* Score colors */
+  .score-high { color: var(--green); }
+  .score-mid { color: var(--yellow); }
+  .score-low { color: var(--red); }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state {
+    text-align: center;
+    padding: 80px 24px;
+    color: var(--muted);
+  }
+  .empty-state-icon { font-size: 64px; margin-bottom: 16px; }
+  .empty-state h2 { font-size: 20px; color: var(--text); margin-bottom: 8px; }
+
+  /* ─── FOOTER ─── */
+  footer {
+    text-align: center;
+    padding: 32px 0;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 24px;
+  }
+
+  /* Animated number */
+  @keyframes countUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-in { animation: countUp 0.4s ease forwards; }
+
+  /* Progress bar animation */
+  @keyframes growBar { from { width: 0 } }
+  .score-bar-fill { animation: growBar 0.8s ease-out; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- HEADER -->
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">🏆</div>
+        <div class="logo-text">
+          <h1>Jamoaviy Ranking</h1>
+          <p>O'quvchilar natijalari bo'yicha reyting tizimi</p>
+        </div>
+      </div>
+      <a href="/admin/" class="admin-link">
+        ⚙️ Admin panel
+      </a>
+    </div>
+  </header>
+
+  <!-- FILTERS -->
+  {% if groups or months %}
+  <div class="filters">
+    {% if groups %}
+    <div class="filter-group">
+      <span class="filter-label">📚 Guruh:</span>
+      {% for group in groups %}
+      <a href="?group={{ group.id }}" class="filter-btn {% if selected_group.id == group.id %}active{% endif %}">
+        {{ group.name }}
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if months and selected_group %}
+    <div class="filter-divider"></div>
+    <div class="filter-group">
+      <span class="filter-label">📅 Oy:</span>
+      {% for month in months %}
+      <a href="?group={{ selected_group.id }}&month={{ month.id }}" class="filter-btn {% if selected_month.id == month.id %}active{% endif %}">
+        {{ month.name }}{% if month.is_active %} ●{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if team_rankings %}
+
+  <!-- TOP 3 PODIUM -->
+  {% if top3|length >= 2 %}
+  <div class="podium-section">
+    <div class="section-title">🏅 Birinchi uchlik</div>
+    <div class="podium">
+      <!-- 2nd place -->
+      {% if top3|length >= 2 %}
+      <div class="podium-card rank-2 animate-in" style="animation-delay:0.1s">
+        <div class="medal">🥈</div>
+        <div class="podium-team-name">
+          <span class="team-color-dot" style="background:{{ top3.1.team.color }}"></span>
+          {{ top3.1.team.name }}
+        </div>
+        <div class="podium-score">{{ top3.1.score.total }}</div>
+        <div class="podium-members">{{ top3.1.score.member_count }} a'zo</div>
+        <div class="podium-stats">
+          <div class="podium-stat">Davomat: <span>{{ top3.1.score.attendance_avg }}</span></div>
+          <div class="podium-stat">Vazifa: <span>{{ top3.1.score.homework_avg }}</span></div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- 1st place -->
+      <div class="podium-card rank-1 animate-in" style="animation-delay:0s">
+        <div class="medal">🥇</div>
+        <div class="podium-team-name">
+          <span class="team-color-dot" style="background:{{ top3.0.team.color }}"></span>
+          {{ top3.0.team.name }}
+        </div>
+        <div class="podium-score">{{ top3.0.score.total }}</div>
+        <div class="podium-members">{{ top3.0.score.member_count }} a'zo</div>
+        <div class="podium-stats">
+          <div class="podium-stat">Davomat: <span>{{ top3.0.score.attendance_avg }}</span></div>
+          <div class="podium-stat">Vazifa: <span>{{ top3.0.score.homework_avg }}</span></div>
+        </div>
+      </div>
+
+      <!-- 3rd place -->
+      {% if top3|length >= 3 %}
+      <div class="podium-card rank-3 animate-in" style="animation-delay:0.2s">
+        <div class="medal">🥉</div>
+        <div class="podium-team-name">
+          <span class="team-color-dot" style="background:{{ top3.2.team.color }}"></span>
+          {{ top3.2.team.name }}
+        </div>
+        <div class="podium-score">{{ top3.2.score.total }}</div>
+        <div class="podium-members">{{ top3.2.score.member_count }} a'zo</div>
+        <div class="podium-stats">
+          <div class="podium-stat">Davomat: <span>{{ top3.2.score.attendance_avg }}</span></div>
+          <div class="podium-stat">Vazifa: <span>{{ top3.2.score.homework_avg }}</span></div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- FULL RANKING -->
+  <div class="rankings-section">
+    <div class="section-title">📊 To'liq ranking{% if selected_month %} — {{ selected_month.name }}{% endif %}</div>
+
+    {% for item in team_rankings %}
+    {% with rank=item.rank team=item.team score=item.score %}
+    <div class="team-card" id="team-{{ team.id }}">
+      <div class="team-header" onclick="toggleTeam('team-{{ team.id }}')">
+        <div class="team-header-left">
+          <!-- Rank badge -->
+          <div class="rank-badge" style="
+            {% if rank == 1 %}background:rgba(251,191,36,0.15);color:#fbbf24{% elif rank == 2 %}background:rgba(203,213,225,0.1);color:#cbd5e1{% elif rank == 3 %}background:rgba(249,115,22,0.15);color:#f97316{% else %}background:rgba(255,255,255,0.05);color:#64748b{% endif %}
+          ">
+            {% if rank == 1 %}🥇{% elif rank == 2 %}🥈{% elif rank == 3 %}🥉{% else %}{{ rank }}{% endif %}
+          </div>
+
+          <div class="team-color-bar" style="background:{{ team.color }}"></div>
+
+          <div>
+            <div class="team-name">{{ team.name }}</div>
+            <div class="team-meta">{{ score.member_count }} a'zo</div>
+          </div>
+        </div>
+
+        <div class="team-header-right">
+          <div class="stat-pill">
+            <div class="stat-pill-value" style="color:#38bdf8">{{ score.attendance_avg }}</div>
+            <div class="stat-pill-label">Davomat</div>
+          </div>
+          <div class="stat-pill">
+            <div class="stat-pill-value" style="color:#a78bfa">{{ score.homework_avg }}</div>
+            <div class="stat-pill-label">Vazifa</div>
+          </div>
+          {% if score.extra_points != 0 %}
+          <div class="stat-pill">
+            <div class="stat-pill-value" style="color:#34d399">+{{ score.extra_points }}</div>
+            <div class="stat-pill-label">Bonus</div>
+          </div>
+          {% endif %}
+
+          <div class="total-score {% if score.total >= 150 %}score-high{% elif score.total >= 100 %}score-mid{% else %}score-low{% endif %}">
+            {{ score.total }}
+          </div>
+
+          <span class="toggle-icon">▾</span>
+        </div>
+      </div>
+
+      <!-- Members -->
+      {% if item.members %}
+      <div class="members-section">
+        <table class="members-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>O'quvchi</th>
+              <th>Davomat</th>
+              <th>Vazifa</th>
+              <th>Jami</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in item.members %}
+            <tr>
+              <td style="color:var(--muted);font-family:'DM Mono',monospace">{{ forloop.counter }}</td>
+              <td>
+                <strong>{{ m.student.full_name }}</strong>
+                {% if m.student.phone %}<div style="font-size:11px;color:var(--muted)">{{ m.student.phone }}</div>{% endif %}
+              </td>
+              <td>
+                <div class="score-bar">
+                  <div class="score-bar-track">
+                    <div class="score-bar-fill" style="width:{{ m.score.attendance_avg }}%;background:#38bdf8"></div>
+                  </div>
+                  <span class="score-num" style="color:#38bdf8">{{ m.score.attendance_avg }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="score-bar">
+                  <div class="score-bar-track">
+                    <div class="score-bar-fill" style="width:{{ m.score.homework_avg }}%;background:#a78bfa"></div>
+                  </div>
+                  <span class="score-num" style="color:#a78bfa">{{ m.score.homework_avg }}</span>
+                </div>
+              </td>
+              <td>
+                <strong class="{% if m.score.total >= 150 %}score-high{% elif m.score.total >= 100 %}score-mid{% else %}score-low{% endif %}" style="font-family:'DM Mono',monospace;font-size:16px">
+                  {{ m.score.total }}
+                </strong>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+    {% endwith %}
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state-icon">📭</div>
+    <h2>Ma'lumot topilmadi</h2>
+    <p>{% if not selected_group %}Guruh tanlanmagan{% elif not selected_month %}Bu guruhda o'quv oyi yo'q{% else %}Bu oy uchun hali jamoalar ko'rsatilmagan{% endif %}</p>
+  </div>
+  {% endif %}
+
+  <footer>
+    <p>Jamoaviy Ranking Tizimi • Django + Unfold Admin</p>
+    {% if selected_month and not selected_month.is_closed %}
+    <p style="margin-top:6px;color:#38bdf8">● {{ selected_month.name }} — Faol oy</p>
+    {% endif %}
+  </footer>
+</div>
+
+<script>
+function toggleTeam(id) {
+  const card = document.getElementById(id);
+  card.classList.toggle('open');
+}
+
+// Auto-open top team
+document.addEventListener('DOMContentLoaded', () => {
+  const first = document.querySelector('.team-card');
+  if (first) first.classList.add('open');
+
+  // Animate score bars
+  document.querySelectorAll('.score-bar-fill').forEach(bar => {
+    const width = bar.style.width;
+    bar.style.width = '0';
+    setTimeout(() => { bar.style.width = width; }, 100);
+  });
+});
+</script>
+</body>
+</html>
