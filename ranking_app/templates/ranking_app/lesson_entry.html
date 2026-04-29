@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ title }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface2: #273549;
+  --border: rgba(255,255,255,0.07);
+  --text: #f1f5f9;
+  --muted: #64748b;
+  --accent-att: #2563eb;
+  --accent-hw: #7c3aed;
+  --green: #22c55e;
+  --yellow: #f59e0b;
+  --red: #ef4444;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Space Grotesk', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+.back-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all .15s;
+}
+.back-btn:hover { color: var(--text); border-color: rgba(255,255,255,.15); }
+.page-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+.mode-badge {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  {% if mode == 'attendance' %}
+  background: rgba(37,99,235,.2); color: #60a5fa;
+  {% else %}
+  background: rgba(124,58,237,.2); color: #a78bfa;
+  {% endif %}
+}
+.save-btn {
+  padding: 9px 24px;
+  {% if mode == 'attendance' %}background: var(--accent-att);{% else %}background: var(--accent-hw);{% endif %}
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: 'Space Grotesk', sans-serif;
+  transition: opacity .15s;
+}
+.save-btn:hover { opacity: .85; }
+
+/* ── MESSAGES ── */
+.messages { padding: 12px 24px 0; }
+.msg {
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 8px;
+  background: rgba(34,197,94,.1);
+  border: 1px solid rgba(34,197,94,.2);
+  color: #4ade80;
+}
+
+/* ── LESSON INFO ── */
+.lesson-info {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 24px;
+  margin: 16px 24px 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.lesson-info-item { display: flex; flex-direction: column; gap: 2px; }
+.lesson-info-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.lesson-info-value { font-size: 15px; font-weight: 600; }
+
+/* ── TEAM SECTIONS ── */
+.teams-container { padding: 16px 24px 80px; display: flex; flex-direction: column; gap: 20px; }
+
+.team-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.team-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.team-dot {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.team-name { font-size: 15px; font-weight: 700; }
+.team-count { font-size: 12px; color: var(--muted); margin-left: auto; }
+
+/* ── STUDENT TABLE ── */
+.students-table { width: 100%; border-collapse: collapse; }
+
+.students-table th {
+  padding: 9px 14px;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  background: rgba(255,255,255,.02);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.students-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255,255,255,.03);
+  vertical-align: middle;
+}
+.students-table tr:last-child td { border-bottom: none; }
+.students-table tr:hover td { background: rgba(255,255,255,.02); }
+
+.student-name { font-weight: 600; font-size: 14px; }
+.student-phone { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+/* ── ATTENDANCE STATUS BUTTONS ── */
+.status-group {
+  display: flex;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+.status-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  background: rgba(255,255,255,.06);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Space Grotesk', sans-serif;
+  transition: all .15s;
+  white-space: nowrap;
+}
+.status-btn:hover { background: rgba(255,255,255,.1); }
+.status-btn.active-ON_TIME { background: rgba(34,197,94,.2); border-color: #22c55e; color: #4ade80; }
+.status-btn.active-LATE    { background: rgba(245,158,11,.2); border-color: #f59e0b; color: #fbbf24; }
+.status-btn.active-ABSENT  { background: rgba(239,68,68,.2);  border-color: #ef4444; color: #f87171; }
+
+.status-input { display: none; }
+
+/* ── LATE MINUTES ── */
+.late-field {
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+.late-field.visible { display: flex; }
+.late-input {
+  width: 64px;
+  padding: 6px 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+  font-family: 'DM Mono', monospace;
+  text-align: center;
+}
+.late-input:focus { outline: none; border-color: #f59e0b; }
+.late-label { font-size: 11px; color: var(--muted); }
+
+/* ── NUMBER INPUTS ── */
+.num-input {
+  width: 72px;
+  padding: 6px 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 14px;
+  font-family: 'DM Mono', monospace;
+  text-align: center;
+  transition: border-color .15s;
+}
+.num-input:focus { outline: none; border-color: #60a5fa; }
+.num-input.score-input:focus { border-color: #a78bfa; }
+
+/* Score visual */
+.score-wrap { display: flex; align-items: center; gap: 8px; }
+.score-bar-track {
+  width: 60px; height: 4px;
+  background: rgba(255,255,255,.08);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.score-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: #7c3aed;
+  transition: width .2s;
+}
+
+/* Comment */
+.comment-input {
+  width: 100%;
+  min-width: 120px;
+  padding: 6px 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 12px;
+  font-family: 'Space Grotesk', sans-serif;
+  resize: none;
+}
+.comment-input:focus { outline: none; border-color: rgba(255,255,255,.2); }
+
+/* ── FLOATING SAVE ── */
+.float-save {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 200;
+}
+.float-save-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 28px;
+  {% if mode == 'attendance' %}background: var(--accent-att);{% else %}background: var(--accent-hw);{% endif %}
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: 'Space Grotesk', sans-serif;
+  box-shadow: 0 8px 32px rgba(0,0,0,.4);
+  transition: transform .15s, opacity .15s;
+}
+.float-save-btn:hover { transform: translateY(-2px); opacity: .9; }
+</style>
+</head>
+<body>
+
+<form method="post">
+{% csrf_token %}
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <a href="{{ back_url }}" class="back-btn">← Darslar</a>
+    <span class="page-title">{{ title }}</span>
+    <span class="mode-badge">
+      {% if mode == 'attendance' %}📋 Davomat{% else %}📝 Vazifa{% endif %}
+    </span>
+  </div>
+  <button type="submit" class="save-btn">💾 Saqlash</button>
+</div>
+
+<!-- MESSAGES -->
+{% if messages %}
+<div class="messages">
+  {% for msg in messages %}
+  <div class="msg">{{ msg }}</div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- LESSON INFO -->
+<div class="lesson-info">
+  <div class="lesson-info-item">
+    <span class="lesson-info-label">Dars</span>
+    <span class="lesson-info-value">#{{ lesson.order }}</span>
+  </div>
+  <div class="lesson-info-item">
+    <span class="lesson-info-label">Sana</span>
+    <span class="lesson-info-value">{{ lesson.date }}</span>
+  </div>
+  <div class="lesson-info-item">
+    <span class="lesson-info-label">O'quv oyi</span>
+    <span class="lesson-info-value">{{ lesson.study_month.name }}</span>
+  </div>
+  {% if lesson.topic %}
+  <div class="lesson-info-item">
+    <span class="lesson-info-label">Mavzu</span>
+    <span class="lesson-info-value">{{ lesson.topic }}</span>
+  </div>
+  {% endif %}
+</div>
+
+<!-- TEAMS -->
+<div class="teams-container">
+{% for team_data in teams_data %}
+<div class="team-section">
+  <div class="team-header">
+    <span class="team-dot" style="background:{{ team_data.team.color }}"></span>
+    <span class="team-name">{{ team_data.team.name }}</span>
+    <span class="team-count">{{ team_data.rows|length }} kishi</span>
+  </div>
+
+  <table class="students-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>O'quvchi</th>
+        {% if mode == 'attendance' %}
+        <th>Holat</th>
+        <th>Kech (daqiqa)</th>
+        <th>Bonus</th>
+        <th>Jarima</th>
+        {% else %}
+        <th>Ball (0–100)</th>
+        <th>Bonus</th>
+        <th>Jarima</th>
+        {% endif %}
+        <th>Izoh</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for row in team_data.rows %}
+    {% with student=row.student %}
+    <input type="hidden" name="student_ids" value="{{ student.pk }}">
+
+    <tr>
+      <td style="color:var(--muted);font-family:'DM Mono',monospace;font-size:13px">
+        {{ forloop.counter }}
+      </td>
+      <td>
+        <div class="student-name">{{ student.full_name }}</div>
+        {% if student.phone %}<div class="student-phone">{{ student.phone }}</div>{% endif %}
+      </td>
+
+      {% if mode == 'attendance' %}
+      {% with att=row.attendance %}
+      <!-- STATUS -->
+      <td>
+        <div class="status-group" id="sg-{{ student.pk }}">
+          {% for val, label in att_statuses %}
+          <button type="button"
+            class="status-btn {% if att and att.status == val %}active-{{ val }}{% elif not att and val == 'ABSENT' %}active-{{ val }}{% endif %}"
+            data-sid="{{ student.pk }}"
+            data-val="{{ val }}"
+            onclick="setStatus({{ student.pk }}, '{{ val }}')">
+            {{ label }}
+          </button>
+          {% endfor %}
+          <input type="hidden"
+            name="status_{{ student.pk }}"
+            id="status-{{ student.pk }}"
+            value="{% if att %}{{ att.status }}{% else %}ABSENT{% endif %}">
+        </div>
+      </td>
+      <!-- LATE MINUTES -->
+      <td>
+        <div class="late-field {% if att and att.status == 'LATE' %}visible{% endif %}"
+             id="late-field-{{ student.pk }}">
+          <input type="number"
+            name="late_{{ student.pk }}"
+            class="late-input"
+            value="{% if att %}{{ att.late_minutes }}{% else %}0{% endif %}"
+            min="0" max="90" placeholder="0">
+          <span class="late-label">daqiqa</span>
+        </div>
+      </td>
+      <!-- BONUS -->
+      <td>
+        <input type="number" name="bonus_{{ student.pk }}"
+          class="num-input"
+          value="{% if att %}{{ att.bonus }}{% else %}0{% endif %}"
+          min="0" max="50" step="0.5">
+      </td>
+      <!-- PENALTY -->
+      <td>
+        <input type="number" name="penalty_{{ student.pk }}"
+          class="num-input"
+          value="{% if att %}{{ att.penalty }}{% else %}0{% endif %}"
+          min="0" max="50" step="0.5">
+      </td>
+      <!-- COMMENT -->
+      <td>
+        <textarea name="comment_{{ student.pk }}"
+          class="comment-input" rows="1"
+          placeholder="Izoh...">{% if att %}{{ att.comment }}{% endif %}</textarea>
+      </td>
+      {% endwith %}
+
+      {% else %}
+      {% with hw=row.homework %}
+      <!-- SCORE -->
+      <td>
+        <div class="score-wrap">
+          <input type="number" name="score_{{ student.pk }}"
+            class="num-input score-input"
+            id="score-{{ student.pk }}"
+            value="{% if hw %}{{ hw.score }}{% else %}0{% endif %}"
+            min="0" max="100" step="1"
+            oninput="updateBar({{ student.pk }}, this.value)">
+          <div class="score-bar-track">
+            <div class="score-bar-fill" id="bar-{{ student.pk }}"
+              style="width:{% if hw %}{{ hw.score }}{% else %}0{% endif %}%"></div>
+          </div>
+        </div>
+      </td>
+      <!-- BONUS -->
+      <td>
+        <input type="number" name="bonus_{{ student.pk }}"
+          class="num-input"
+          value="{% if hw %}{{ hw.bonus }}{% else %}0{% endif %}"
+          min="0" max="30" step="0.5">
+      </td>
+      <!-- PENALTY -->
+      <td>
+        <input type="number" name="penalty_{{ student.pk }}"
+          class="num-input"
+          value="{% if hw %}{{ hw.penalty }}{% else %}0{% endif %}"
+          min="0" max="30" step="0.5">
+      </td>
+      <!-- COMMENT -->
+      <td>
+        <textarea name="comment_{{ student.pk }}"
+          class="comment-input" rows="1"
+          placeholder="Izoh...">{% if hw %}{{ hw.comment }}{% endif %}</textarea>
+      </td>
+      {% endwith %}
+      {% endif %}
+    </tr>
+    {% endwith %}
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% empty %}
+<div style="text-align:center;padding:60px;color:var(--muted)">
+  <div style="font-size:48px;margin-bottom:12px">👥</div>
+  <p>Bu guruhda faol o'quvchilar topilmadi</p>
+</div>
+{% endfor %}
+</div>
+
+<!-- FLOATING SAVE -->
+<div class="float-save">
+  <button type="submit" class="float-save-btn">
+    💾 Barchangi saqlash
+  </button>
+</div>
+
+</form>
+
+<script>
+// ── ATTENDANCE STATUS ──
+function setStatus(sid, val) {
+  // Hidden input
+  document.getElementById('status-' + sid).value = val;
+
+  // Buttons
+  const group = document.getElementById('sg-' + sid);
+  group.querySelectorAll('.status-btn').forEach(btn => {
+    btn.classList.remove('active-ON_TIME', 'active-LATE', 'active-ABSENT');
+    if (btn.dataset.val === val) btn.classList.add('active-' + val);
+  });
+
+  // Kech daqiqa maydoni
+  const lateField = document.getElementById('late-field-' + sid);
+  if (lateField) {
+    if (val === 'LATE') lateField.classList.add('visible');
+    else lateField.classList.remove('visible');
+  }
+}
+
+// ── HOMEWORK SCORE BAR ──
+function updateBar(sid, val) {
+  const bar = document.getElementById('bar-' + sid);
+  if (bar) {
+    const pct = Math.min(100, Math.max(0, parseFloat(val) || 0));
+    bar.style.width = pct + '%';
+    // Color
+    if (pct >= 80) bar.style.background = '#22c55e';
+    else if (pct >= 50) bar.style.background = '#f59e0b';
+    else bar.style.background = '#ef4444';
+  }
+}
+
+// Initialize bars on load
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.score-input').forEach(input => {
+    const sid = input.id.replace('score-', '');
+    updateBar(sid, input.value);
+  });
+});
+</script>
+</body>
+</html>

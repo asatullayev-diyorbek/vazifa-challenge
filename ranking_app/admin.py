@@ -8,7 +8,7 @@ from django.urls import reverse
 
 from unfold.admin import ModelAdmin, TabularInline, StackedInline
 from unfold.contrib.filters.admin import RangeDateFilter, ChoicesDropdownFilter
-from unfold.decorators import display
+from unfold.decorators import display, action
 
 from .models import (
     Student, Group, Team, TeamMembership,
@@ -137,7 +137,6 @@ class StudentAdmin(ModelAdmin):
             score['total']
         )
 
-    @admin.action(description="✅ Tanlanganlarga 100 ball (Davomat)")
     def bulk_full_score(self, request, queryset):
         active_month = StudyMonth.objects.filter(is_active=True, is_closed=False).first()
         if not active_month:
@@ -152,8 +151,9 @@ class StudentAdmin(ModelAdmin):
             ).update(status='ON_TIME')
             count += 1
         self.message_user(request, f"{count} o'quvchining davomati yangilandi.")
+    bulk_full_score.short_description = "✅ Tanlanganlarga 100 ball (Davomat)"
 
-    actions = [bulk_full_score]
+    actions = ['bulk_full_score']
 
 
 # ─── GROUP ADMIN ──────────────────────────────────────────────────────────────
@@ -309,36 +309,88 @@ class StudyMonthAdmin(ModelAdmin):
             format_html(''.join(str(r) for r in rows))
         )
 
-    @admin.action(description="🔒 Oyni yopish")
     def close_month(self, request, queryset):
         queryset.update(is_closed=True, is_active=False)
         self.message_user(request, f"{queryset.count()} oy yopildi.")
+    close_month.short_description = "🔒 Oyni yopish"
 
-    actions = [close_month]
+    actions = ['close_month']
 
 
 # ─── LESSON ADMIN ─────────────────────────────────────────────────────────────
 
 @admin.register(Lesson)
 class LessonAdmin(ModelAdmin):
-    list_display = ['__str__', 'study_month', 'date', 'order', 'display_attendance_count', 'display_homework_count']
+    list_display = [
+        'display_order', 'display_topic', 'study_month', 'date',
+        'display_attendance_count', 'display_homework_count',
+        'display_actions',
+    ]
     list_filter = [
         ('study_month__group', ChoicesDropdownFilter),
         ('study_month', ChoicesDropdownFilter),
     ]
     search_fields = ['topic', 'note']
     date_hierarchy = 'date'
-    inlines = [AttendanceInline, HomeworkInline]
+    list_per_page = 20
+
+    @display(description="#")
+    def display_order(self, obj):
+        return format_html(
+            '<span style="font-weight:700;font-size:15px;color:#94a3b8">#{}</span>',
+            obj.order
+        )
+
+    @display(description="Mavzu")
+    def display_topic(self, obj):
+        topic = obj.topic or "—"
+        return format_html('<span style="font-weight:500">{}</span>', topic)
 
     @display(description="Davomat")
     def display_attendance_count(self, obj):
-        count = obj.attendances.count()
-        return format_html('<span style="color:#3b82f6;font-weight:600">{}</span>', count)
+        total = obj.attendances.count()
+        if total == 0:
+            return format_html('<span style="color:#94a3b8">—</span>')
+        on_time = obj.attendances.filter(status="ON_TIME").count()
+        late = obj.attendances.filter(status="LATE").count()
+        absent = obj.attendances.filter(status="ABSENT").count()
+        return format_html(
+            '<span style="font-size:12px">✅{} ⏰{} ❌{}</span>',
+            on_time, late, absent
+        )
 
-    @display(description="Vazifalar")
+    @display(description="Vazifa o'rt.")
     def display_homework_count(self, obj):
+        from django.db.models import Avg
         count = obj.homeworks.count()
-        return format_html('<span style="color:#8b5cf6;font-weight:600">{}</span>', count)
+        if count == 0:
+            return format_html('<span style="color:#94a3b8">—</span>')
+        avg = obj.homeworks.aggregate(a=Avg("score"))["a"] or 0
+        color = "#22c55e" if avg >= 80 else ("#f59e0b" if avg >= 50 else "#ef4444")
+        avg_str = f"{avg:.0f}"
+        return format_html(
+            '<span style="color:{};font-weight:600">⌀ {}</span>'
+            '<span style="color:#94a3b8;font-size:11px"> ({} ta)</span>',
+            color, avg_str, count
+        )
+
+    @display(description="Amallar")
+    def display_actions(self, obj):
+        att_url = f"/ranking/lesson/{obj.pk}/attendance/"
+        hw_url = f"/ranking/lesson/{obj.pk}/homework/"
+        return format_html(
+            '<div style="display:flex;gap:6px">'
+            '<a href="{}" style="display:inline-flex;align-items:center;gap:4px;'
+            'padding:5px 10px;background:#1d4ed8;color:#fff;border-radius:6px;'
+            'text-decoration:none;font-size:12px;font-weight:600;white-space:nowrap">'
+            '📋 Davomat</a>'
+            '<a href="{}" style="display:inline-flex;align-items:center;gap:4px;'
+            'padding:5px 10px;background:#7c3aed;color:#fff;border-radius:6px;'
+            'text-decoration:none;font-size:12px;font-weight:600;white-space:nowrap">'
+            '📝 Vazifa</a>'
+            '</div>',
+            att_url, hw_url
+        )
 
 
 # ─── ATTENDANCE ADMIN ─────────────────────────────────────────────────────────
@@ -353,7 +405,7 @@ class AttendanceAdmin(ModelAdmin):
         ('status', ChoicesDropdownFilter),
         ('lesson__study_month__group', ChoicesDropdownFilter),
         ('lesson__study_month', ChoicesDropdownFilter),
-        ('student__team_memberships__team', ChoicesDropdownFilter),  # ← shu qator
+        ('student__team_memberships__team', ChoicesDropdownFilter),
     ]
     search_fields = ['student__full_name', 'comment']
     autocomplete_fields = ['student', 'lesson']
@@ -389,28 +441,29 @@ class AttendanceAdmin(ModelAdmin):
             '<span style="font-weight:700;color:{}">{}</span>', color, score
         )
 
-    @admin.action(description="✅ Vaqtida deb belgilash")
     def mark_on_time(self, request, queryset):
-        queryset.update(status='ON_TIME', late_minutes=0)
         for att in queryset:
+            att.status = 'ON_TIME'
+            att.late_minutes = 0
             att.save()
         self.message_user(request, f"{queryset.count()} ta davomat yangilandi.")
+    mark_on_time.short_description = "✅ Vaqtida deb belgilash"
 
-    @admin.action(description="❌ Kelmadi deb belgilash")
     def mark_absent(self, request, queryset):
         for att in queryset:
             att.status = 'ABSENT'
             att.save()
         self.message_user(request, f"{queryset.count()} ta davomat yangilandi.")
+    mark_absent.short_description = "❌ Kelmadi deb belgilash"
 
-    @admin.action(description="⭐ +10 bonus qo'shish")
     def add_bonus_10(self, request, queryset):
         for att in queryset:
             att.bonus += 10
             att.save()
         self.message_user(request, f"{queryset.count()} ta davomatga +10 bonus qo'shildi.")
+    add_bonus_10.short_description = "⭐ +10 bonus qo'shish"
 
-    actions = [mark_on_time, mark_absent, add_bonus_10]
+    actions = ['mark_on_time', 'mark_absent', 'add_bonus_10']
 
 
 # ─── HOMEWORK ADMIN ───────────────────────────────────────────────────────────
@@ -439,19 +492,19 @@ class HomeworkAdmin(ModelAdmin):
         color = '#22c55e' if final >= 80 else ('#f59e0b' if final >= 50 else '#ef4444')
         return format_html('<strong style="color:{};font-size:16px">{}</strong>', color, final)
 
-    @admin.action(description="💯 100 ball qo'yish")
     def set_full_score(self, request, queryset):
         queryset.update(score=100)
         self.message_user(request, f"{queryset.count()} ta vazifaga 100 ball berildi.")
+    set_full_score.short_description = "💯 100 ball qo'yish"
 
-    @admin.action(description="⭐ +5 bonus")
     def add_bonus_5(self, request, queryset):
         for hw in queryset:
             hw.bonus += 5
             hw.save()
         self.message_user(request, f"{queryset.count()} ta vazifaga +5 bonus qo'shildi.")
+    add_bonus_5.short_description = "⭐ +5 bonus"
 
-    actions = [set_full_score, add_bonus_5]
+    actions = ['set_full_score', 'add_bonus_5']
 
 
 # ─── EXTRA POINTS ADMIN ───────────────────────────────────────────────────────
